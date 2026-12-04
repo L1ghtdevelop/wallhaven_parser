@@ -8,7 +8,6 @@ import aiofiles
 import aiohttp
 import requests
 from fake_useragent import UserAgent
-from PIL import Image
 
 from wallhaven_parser.database import Database
 
@@ -81,45 +80,12 @@ class Parser:
             URL: %s
             Page: %s""", image["purity"], image["url"], self.page)
 
-    def compress_image(self, input_path: Path, target_quality: int =75) -> None:
-        try:
-            with Image.open(input_path) as img:
-                processed = img.convert("RGB") if img.mode in ("RGBA", "B") else img
-                self.logger.info(img.size)
-                processed.save(input_path, "JPEG",optimize=True, quality=target_quality)
-        except Image.DecompressionBombWarning:
-            self.logger.info(input_path)
-
     def set_num_img(self) -> None:
         if self.db.get_last_id(self.purity) > 1:
             self.num_img = self.db.get_last_id(self.purity) + 1
         else:
             self.num_img = 1
 
-    def download_images(self, data: list) -> None:
-        # Получает список, который можно получить в функции get_images
-        self.set_num_img()
-        for image in data:
-            save_path = self.get_save_path()
-            if not self.db.has_item(image["id"]):
-                path: str = str(image["path"])
-                image_id = image["id"]
-                self.log_image(image)
-                web_image = self.session.get(path).content
-                with save_path.open("wb") as o:
-                    _ = o.write(web_image)
-                self.compress_image(save_path, 80)
-                self.db.add_to_database(self.num_img, image_id,
-                    save_path.anchor, self.purity)
-                self.num_img += 1
-
-    def get_images(self) -> None:
-    # Парсит запрос и выдает список, который можно отдать функции скачивания картинок
-        while self.page <= self.to_page:
-            self.update_path()
-            self.logger.info(self.path)
-            self.download_images(self.get_format_data())
-            self.page += 1
 
     async def async_get_images(self) -> None:
         async with aiohttp.ClientSession() as session:

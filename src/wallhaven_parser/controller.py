@@ -25,7 +25,6 @@ class Controller:
         try:
             self.pages = int(input("Сколько страниц вы хотите спарсить?\n"))
             parser = Parser(purity, self.pages, self.logger)
-            parser.get_images()
             self.logger.info("Success")
             self.logger.info("Success, parsed pages: %d", self.pages)
         except TypeError:
